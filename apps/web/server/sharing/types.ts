@@ -35,7 +35,7 @@ export type StoredShareLink = {
   receivedFiles: number;
   receivedBytes: bigint;
   lastReceivedAt: Date | null;
-  expiresAt: Date;
+  expiresAt: Date | null;
   revokedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -97,7 +97,7 @@ export type ShareLinkSummary = {
   receivedFiles: number;
   receivedBytes: number;
   lastReceivedAt: Date | null;
-  expiresAt: Date;
+  expiresAt: Date | null;
   revokedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;

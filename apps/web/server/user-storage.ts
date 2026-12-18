@@ -173,14 +173,14 @@ export const getStorageBreakdown = async (
         where: {
           createdByUserId: userId,
           revokedAt: null,
-          expiresAt: { gt: now },
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
         },
       }),
       client.shareLink.count({
         where: {
           createdByUserId: userId,
           revokedAt: null,
-          expiresAt: { gt: now },
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
           passwordHash: { not: null },
         },
       }),

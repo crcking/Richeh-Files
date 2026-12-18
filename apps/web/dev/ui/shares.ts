@@ -190,7 +190,9 @@ export function mountShares(app: Hono<PreviewEnv>) {
         targetType: z.enum(["file", "folder"]).default("file"),
         fileId: z.string().optional(),
         folderId: z.string().optional(),
-        expiresAt: z.iso.datetime().default("2036-10-29T12:00:00.000Z"),
+        expiresAt: z
+          .union([z.null(), z.iso.datetime()])
+          .default("2036-10-29T12:00:00.000Z"),
         downloadDisabled: z.boolean().default(false),
         password: z.string().min(4).nullable().default(null),
       })
@@ -201,7 +203,7 @@ export function mountShares(app: Hono<PreviewEnv>) {
       );
       if (!share) throw new PreviewError(404, "Share not found.");
       const issuedAt = Date.now();
-      if (Date.parse(share.expiresAt) <= issuedAt) {
+      if (share.expiresAt && Date.parse(share.expiresAt) <= issuedAt) {
         share.expiresAt = new Date(
           issuedAt + state.settings.shareMaxAgeDays * 24 * 60 * 60 * 1000,
         ).toISOString();
@@ -267,7 +269,7 @@ export function mountShares(app: Hono<PreviewEnv>) {
           share,
           z
             .object({
-              expiresAt: z.iso.datetime(),
+              expiresAt: z.union([z.null(), z.iso.datetime()]),
               downloadDisabled: z.boolean(),
             })
             .parse(body),

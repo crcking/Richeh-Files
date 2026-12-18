@@ -467,7 +467,7 @@ model ShareLink {
   receivedFiles    Int             @default(0)
   receivedBytes    BigInt          @default(0)
   lastReceivedAt   DateTime?
-  expiresAt        DateTime
+  expiresAt        DateTime?
   revokedAt        DateTime?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt

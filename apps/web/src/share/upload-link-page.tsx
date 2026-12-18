@@ -487,10 +487,12 @@ export function UploadLinkPage({
                 <h1 className="m-0 font-heading text-2xl font-semibold tracking-tight break-words sm:text-3xl">
                   {link.title}
                 </h1>
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border/70 bg-background/70 px-3 py-1 text-label text-muted-foreground">
-                  <Clock aria-hidden className="size-3.5" />
-                  Expires <DayMonth value={link.expiresAt} />
-                </span>
+                {link.expiresAt ? (
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border/70 bg-background/70 px-3 py-1 text-label text-muted-foreground">
+                    <Clock aria-hidden className="size-3.5" />
+                    Expires <DayMonth value={link.expiresAt} />
+                  </span>
+                ) : null}
               </div>
               {link.note ? (
                 <p className="m-0 text-body whitespace-pre-line text-foreground/80">

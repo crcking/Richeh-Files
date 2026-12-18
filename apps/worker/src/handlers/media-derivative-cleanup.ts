@@ -95,7 +95,7 @@ const isFileProtectedByFolderShare = async (
       where: {
         folderId,
         revokedAt: null,
-        expiresAt: { gt: now },
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
       } as object,
     });
 
@@ -132,7 +132,7 @@ const hasDirectShare = async (
       where: {
         fileId: derivative.fileId,
         revokedAt: null,
-        expiresAt: { gt: now },
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
       } as object,
     })
     .then((share) => share !== null);

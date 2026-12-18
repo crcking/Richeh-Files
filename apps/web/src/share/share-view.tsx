@@ -46,7 +46,7 @@ function ShareActions({
   label = "Download",
   children,
 }: {
-  expiresAt: Date | string;
+  expiresAt: Date | string | null;
   downloadDisabled: boolean;
   downloadHref?: string;
   label?: string;
@@ -54,10 +54,12 @@ function ShareActions({
 }) {
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/70 px-3 py-1 text-label text-muted-foreground">
-        <Clock aria-hidden className="size-3.5" />
-        Expires <DayMonth value={expiresAt} />
-      </span>
+      {expiresAt ? (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/70 px-3 py-1 text-label text-muted-foreground">
+          <Clock aria-hidden className="size-3.5" />
+          Expires <DayMonth value={expiresAt} />
+        </span>
+      ) : null}
       {children}
       {downloadDisabled ? (
         <span className="rounded-full border border-border/70 bg-background/70 px-3 py-1 text-label text-muted-foreground">

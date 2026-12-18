@@ -58,7 +58,7 @@ type SaveShareForTargetParams = UploadLinkColumns & {
   brandName?: string | null;
   customSlug?: string | null;
   access: ShareAccess;
-  expiresAt: Date;
+  expiresAt: Date | null;
   revokedAt?: Date | null;
 };
 
@@ -71,7 +71,7 @@ type UpdateShareParams = Partial<UploadLinkColumns> & {
   directMode?: ShareDirectMode;
   brandName?: string | null;
   customSlug?: string | null;
-  expiresAt?: Date;
+  expiresAt?: Date | null;
   revokedAt?: Date | null;
 };
 

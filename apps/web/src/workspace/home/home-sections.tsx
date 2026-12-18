@@ -26,7 +26,7 @@ export type HomeShare = {
   mimeType?: string;
   downloadDisabled: boolean;
   hasPassword: boolean;
-  expiresAt: string;
+  expiresAt: string | null;
 };
 
 function SectionTitle({
@@ -161,7 +161,9 @@ export function HomeSections({
                     <span className="truncate text-label text-muted-foreground">
                       {share.hasPassword ? "Password, " : ""}
                       {share.downloadDisabled ? "view only, " : ""}
-                      expires in {formatTimeUntil(share.expiresAt, now)}
+                      {share.expiresAt
+                        ? `expires in ${formatTimeUntil(share.expiresAt, now)}`
+                        : "never expires"}
                     </span>
                   </span>
                   <Link2

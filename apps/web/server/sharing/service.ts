@@ -289,7 +289,7 @@ const getShareStatus = ({
     return "revoked";
   }
 
-  if (share.expiresAt.getTime() <= now.getTime()) {
+  if (share.expiresAt && share.expiresAt.getTime() <= now.getTime()) {
     return "expired";
   }
 
@@ -731,7 +731,7 @@ export const createSharingService = ({
       throw new ShareError("SHARE_INVALID");
     }
 
-    if (share.expiresAt.getTime() <= now().getTime()) {
+    if (share.expiresAt && share.expiresAt.getTime() <= now().getTime()) {
       throw new ShareError("SHARE_EXPIRED");
     }
 
@@ -1104,7 +1104,7 @@ export const createSharingService = ({
         targetType: ShareTargetType;
         fileId?: string | null;
         folderId?: string | null;
-        expiresAt?: Date;
+        expiresAt?: Date | null;
         downloadDisabled?: boolean;
         directMode?: "page" | "direct" | "direct_download";
         password?: string | null;
@@ -1116,12 +1116,16 @@ export const createSharingService = ({
       const actor = { actorUserId, actorRole };
       const settings = await getSystemSettings();
       const effectiveExpiresAt =
-        expiresAt ??
-        new Date(
-          now().getTime() + settings.shareMaxAgeDays * 24 * 60 * 60 * 1000,
-        );
+        expiresAt === undefined
+          ? new Date(
+              now().getTime() + settings.shareMaxAgeDays * 24 * 60 * 60 * 1000,
+            )
+          : expiresAt;
 
-      if (effectiveExpiresAt.getTime() <= now().getTime()) {
+      if (
+        effectiveExpiresAt !== null &&
+        effectiveExpiresAt.getTime() <= now().getTime()
+      ) {
         throw new ShareError(
           "SHARE_INVALID",
           "Share expiry must be in the future.",
@@ -1311,11 +1315,11 @@ export const createSharingService = ({
     }: FilesActor &
       UploadLinkSettings & {
         shareId: string;
-        expiresAt: Date;
+        expiresAt: Date | null;
         downloadDisabled: boolean;
         directMode?: "page" | "direct" | "direct_download";
       }) {
-      if (expiresAt.getTime() <= now().getTime()) {
+      if (expiresAt !== null && expiresAt.getTime() <= now().getTime()) {
         throw new ShareError(
           "SHARE_INVALID",
           "Share expiry must be in the future.",
@@ -1437,6 +1441,7 @@ export const createSharingService = ({
       const issued = await issueTokenPair(base);
       const issuedAt = now();
       const expiresAt =
+        share.expiresAt !== null &&
         share.expiresAt.getTime() <= issuedAt.getTime()
           ? new Date(
               issuedAt.getTime() +

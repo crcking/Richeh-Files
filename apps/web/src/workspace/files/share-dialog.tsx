@@ -62,7 +62,7 @@ type DialogShare = UploadSettings & {
   receivedFiles: number;
   receivedBytes: number;
   lastReceivedAt: Date | null;
-  expiresAt: Date;
+  expiresAt: Date | null;
   revokedAt: Date | null;
   status: "active" | "expired" | "revoked";
 };
@@ -84,7 +84,7 @@ const fromView = (
   receivedFiles: s.receivedFiles,
   receivedBytes: s.receivedBytes,
   lastReceivedAt: s.lastReceivedAt ? new Date(s.lastReceivedAt) : null,
-  expiresAt: new Date(s.expiresAt),
+  expiresAt: s.expiresAt ? new Date(s.expiresAt) : null,
   revokedAt: s.revokedAt ? new Date(s.revokedAt) : null,
 });
 
@@ -139,7 +139,8 @@ const SENDER_NAME_OPTIONS: { value: ShareSenderName; label: string }[] = [
   { value: "required", label: "Required" },
 ];
 
-function formatExpiry(date: Date): string {
+function formatExpiry(date: Date | null): string {
+  if (!date) return "Never (until deleted)";
   return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -159,6 +160,7 @@ function toLocalTimeString(d: Date): string {
 // ---------------------------------------------------------------------------
 
 const EXPIRY_OPTIONS = [
+  { value: "never", label: "Never" },
   { value: "7", label: "In 7 days" },
   { value: "30", label: "In 30 days" },
   { value: "90", label: "In 90 days" },
@@ -216,15 +218,15 @@ export function ShareDialog({
 
   // Sync custom date/time when share changes
   useEffect(() => {
-    if (dialogShare?.expiresAt) {
-      setCustomDate(toLocalDateString(dialogShare.expiresAt));
-      setCustomTime(toLocalTimeString(dialogShare.expiresAt));
-    }
+    const pickerDate =
+      dialogShare?.expiresAt ?? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    setCustomDate(toLocalDateString(pickerDate));
+    setCustomTime(toLocalTimeString(pickerDate));
     setBrandNameDraft(dialogShare?.brandName ?? "");
     setCustomSlugDraft(dialogShare?.customSlug ?? "");
   }, [
     dialogShare?.id,
-    dialogShare?.expiresAt.getTime(),
+    dialogShare?.expiresAt?.getTime() ?? null,
     dialogShare?.brandName,
     dialogShare?.customSlug,
   ]);
@@ -282,6 +284,9 @@ export function ShareDialog({
     if (result) applyResult(result, "Link created");
   };
 
+  const serializedExpiry = () =>
+    dialogShare?.expiresAt ? dialogShare.expiresAt.toISOString() : null;
+
   // A new address, so nobody holding the old link gets the new access.
   const changeAccess = async (next: ShareAccess) => {
     if (!dialogShare || next === dialogShare.access) return;
@@ -300,7 +305,7 @@ export function ShareDialog({
       targetType,
       folderId: targetId,
       access: next,
-      expiresAt: dialogShare.expiresAt.toISOString(),
+      expiresAt: serializedExpiry(),
       downloadDisabled: dialogShare.downloadDisabled,
       brandName: dialogShare.brandName,
       customSlug: dialogShare.customSlug,
@@ -318,7 +323,7 @@ export function ShareDialog({
   const saveUploadSettings = async (patch: Partial<UploadSettings>) => {
     if (!dialogShare) return;
     const result = await callApi(`/api/shares/${dialogShare.id}/update`, {
-      expiresAt: dialogShare.expiresAt.toISOString(),
+      expiresAt: serializedExpiry(),
       downloadDisabled: dialogShare.downloadDisabled,
       ...patch,
     });
@@ -332,6 +337,16 @@ export function ShareDialog({
       shareId: dialogShare.id,
     });
     if (result) applyResult(result, "Link reissued");
+  };
+
+  const setNeverExpires = async () => {
+    if (!dialogShare) return;
+    setPickingDate(false);
+    const result = await callApi(`/api/shares/${dialogShare.id}/update`, {
+      expiresAt: null,
+      downloadDisabled: dialogShare.downloadDisabled,
+    });
+    if (result) applyResult(result, "Link will never expire");
   };
 
   // Set expiry to N days from now
@@ -364,7 +379,7 @@ export function ShareDialog({
     const next = customSlugDraft.trim().toLowerCase() || null;
     if (next === (dialogShare.customSlug ?? null)) return;
     const result = await callApi(`/api/shares/${dialogShare.id}/update`, {
-      expiresAt: dialogShare.expiresAt.toISOString(),
+      expiresAt: serializedExpiry(),
       downloadDisabled: dialogShare.downloadDisabled,
       directMode: dialogShare.directMode,
       customSlug: next,
@@ -382,7 +397,7 @@ export function ShareDialog({
     const next = brandNameDraft.trim() || null;
     if (next === (dialogShare.brandName ?? null)) return;
     const result = await callApi(`/api/shares/${dialogShare.id}/update`, {
-      expiresAt: dialogShare.expiresAt.toISOString(),
+      expiresAt: serializedExpiry(),
       downloadDisabled: dialogShare.downloadDisabled,
       directMode: dialogShare.directMode,
       brandName: next,
@@ -394,7 +409,7 @@ export function ShareDialog({
     if (!dialogShare) return;
     const newVal = !dialogShare.downloadDisabled;
     const result = await callApi(`/api/shares/${dialogShare.id}/update`, {
-      expiresAt: dialogShare.expiresAt.toISOString(),
+      expiresAt: serializedExpiry(),
       downloadDisabled: newVal,
       directMode: dialogShare.directMode,
     });
@@ -409,7 +424,7 @@ export function ShareDialog({
   const changeDirectMode = async (nextMode: ShareDirectMode) => {
     if (!dialogShare || nextMode === dialogShare.directMode) return;
     const result = await callApi(`/api/shares/${dialogShare.id}/update`, {
-      expiresAt: dialogShare.expiresAt.toISOString(),
+      expiresAt: serializedExpiry(),
       downloadDisabled: dialogShare.downloadDisabled,
       directMode: nextMode,
     });
@@ -633,7 +648,11 @@ export function ShareDialog({
                     value={null}
                     onValueChange={(value) => {
                       if (value === "pick") setPickingDate(true);
-                      else if (value) void setExpiryPreset(Number(value));
+                      else if (value === "never") void setNeverExpires();
+                      else if (value) {
+                        setPickingDate(false);
+                        void setExpiryPreset(Number(value));
+                      }
                     }}
                   >
                     <SelectTrigger

@@ -48,6 +48,8 @@ describe("managed share responses", () => {
       revokedAt: null,
       status: "active",
       access: "view",
+      brandName: null,
+      customSlug: null,
       uploadTitle: null,
       uploadNote: null,
       senderName: "optional",
@@ -59,6 +61,16 @@ describe("managed share responses", () => {
     expect(view).not.toHaveProperty("tokenLookupKey");
     expect(view).not.toHaveProperty("tokenHash");
     expect(view).not.toHaveProperty("passwordHash");
+  });
+
+  it("represents never-expiring links as active with null expiresAt", () => {
+    const view = toManagedShareView(
+      makeShare({ expiresAt: null }),
+      undefined,
+      new Date("2099-07-09T12:00:00.000Z"),
+    );
+
+    expect(view).toMatchObject({ expiresAt: null, status: "active" });
   });
 
   it("represents expired and revoked links without a URL", () => {

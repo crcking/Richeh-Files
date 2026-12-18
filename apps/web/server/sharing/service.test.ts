@@ -655,7 +655,7 @@ describe("sharing service", () => {
       }
       const originalTokenLookupKey = created.share.tokenLookupKey;
       const originalPasswordHash = created.share.passwordHash;
-      const originalExpiry = created.share.expiresAt.toISOString();
+      const originalExpiry = created.share.expiresAt!.toISOString();
 
       const reissued = await service.reissueShare({
         actorUserId: "user-1",
@@ -667,7 +667,7 @@ describe("sharing service", () => {
       expect(reissued.share.tokenLookupKey).not.toBe(originalTokenLookupKey);
       expect(reissued.share.passwordHash).toBe(originalPasswordHash);
       expect(reissued.share.downloadDisabled).toBe(true);
-      expect(reissued.share.expiresAt.toISOString()).toBe(originalExpiry);
+      expect(reissued.share.expiresAt!.toISOString()).toBe(originalExpiry);
       expect(reissued.share.revokedAt).toBeNull();
     },
   );
@@ -1568,5 +1568,61 @@ describe("sharing service", () => {
         expiresAt: addDays(7),
       }),
     ).rejects.toMatchObject({ code: "SHARE_SLUG_TAKEN" });
+  });
+
+  it("supports never-expiring share links across create, resolve, reissue, and update", async () => {
+    let clock = fixedNow;
+    const { repo } = createFakeSharingRepository();
+    const service = createSharingService({
+      repo,
+      filesRepo: fakeFilesRepo,
+      now: () => clock,
+    });
+
+    const created = await service.createOrReissueShare({
+      actorUserId: "user-1",
+      actorRole: "member",
+      targetType: "file",
+      fileId: sharedFile.id,
+      expiresAt: null,
+    });
+    expect(created.share.expiresAt).toBeNull();
+
+    // Still active far in the future.
+    clock = new Date("2099-01-01T00:00:00.000Z");
+    const resolved = await service.resolvePublicShare({
+      token: created.token,
+    });
+    expect(resolved.kind).toBe("file");
+    expect(resolved.share.status).toBe("active");
+    expect(resolved.share.expiresAt).toBeNull();
+
+    // Reissuing keeps it never-expiring.
+    const reissued = await service.reissueShare({
+      actorUserId: "user-1",
+      actorRole: "member",
+      shareId: created.share.id,
+    });
+    expect(reissued.share.expiresAt).toBeNull();
+
+    // Updating to a future date restores expiration, and null removes it again.
+    clock = fixedNow;
+    const timed = await service.updateShare({
+      actorUserId: "user-1",
+      actorRole: "member",
+      shareId: created.share.id,
+      expiresAt: addDays(30),
+      downloadDisabled: false,
+    });
+    expect(timed.expiresAt).toEqual(addDays(30));
+
+    const permanentAgain = await service.updateShare({
+      actorUserId: "user-1",
+      actorRole: "member",
+      shareId: created.share.id,
+      expiresAt: null,
+      downloadDisabled: false,
+    });
+    expect(permanentAgain.expiresAt).toBeNull();
   });
 });

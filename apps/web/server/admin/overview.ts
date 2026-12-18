@@ -22,7 +22,10 @@ export const getAdminOverviewSummary = async (
     getUpdateState(),
     authService.listUsers(actorUserId),
     getPrisma().shareLink.count({
-      where: { revokedAt: null, expiresAt: { gt: now } },
+      where: {
+        revokedAt: null,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+      },
     }),
   ]);
 

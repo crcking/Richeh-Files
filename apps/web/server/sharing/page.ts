@@ -29,7 +29,7 @@ export async function getSharesPage(
     ), items AS (
       SELECT s.id, s."fileId", s."folderId", s."updatedAt", s."targetType" AS kind,
         COALESCE(f."originalName", folder.name, 'Unavailable') AS name, COALESCE(f."mimeType", '') AS mime,
-        s."revokedAt" IS NULL AND s."expiresAt" > NOW() AND CASE WHEN s."targetType" = 'file'
+        s."revokedAt" IS NULL AND (s."expiresAt" IS NULL OR s."expiresAt" > NOW()) AND CASE WHEN s."targetType" = 'file'
           THEN f.id IS NOT NULL AND f."deletedAt" IS NULL AND NOT COALESCE(parent.deleted, false)
           ELSE folder.id IS NOT NULL AND NOT COALESCE(own.deleted, folder."deletedAt" IS NOT NULL) END AS active
       FROM "ShareLink" s

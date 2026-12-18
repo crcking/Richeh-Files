@@ -322,7 +322,7 @@ export type ShareLinkGroupByOutputType = {
   receivedFiles: number
   receivedBytes: bigint
   lastReceivedAt: Date | null
-  expiresAt: Date
+  expiresAt: Date | null
   revokedAt: Date | null
   createdAt: Date
   updatedAt: Date
@@ -372,7 +372,7 @@ export type ShareLinkWhereInput = {
   receivedFiles?: Prisma.IntFilter<"ShareLink"> | number
   receivedBytes?: Prisma.BigIntFilter<"ShareLink"> | bigint | number
   lastReceivedAt?: Prisma.DateTimeNullableFilter<"ShareLink"> | Date | string | null
-  expiresAt?: Prisma.DateTimeFilter<"ShareLink"> | Date | string
+  expiresAt?: Prisma.DateTimeNullableFilter<"ShareLink"> | Date | string | null
   revokedAt?: Prisma.DateTimeNullableFilter<"ShareLink"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"ShareLink"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ShareLink"> | Date | string
@@ -403,7 +403,7 @@ export type ShareLinkOrderByWithRelationInput = {
   receivedFiles?: Prisma.SortOrder
   receivedBytes?: Prisma.SortOrder
   lastReceivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  expiresAt?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   revokedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -437,7 +437,7 @@ export type ShareLinkWhereUniqueInput = Prisma.AtLeast<{
   receivedFiles?: Prisma.IntFilter<"ShareLink"> | number
   receivedBytes?: Prisma.BigIntFilter<"ShareLink"> | bigint | number
   lastReceivedAt?: Prisma.DateTimeNullableFilter<"ShareLink"> | Date | string | null
-  expiresAt?: Prisma.DateTimeFilter<"ShareLink"> | Date | string
+  expiresAt?: Prisma.DateTimeNullableFilter<"ShareLink"> | Date | string | null
   revokedAt?: Prisma.DateTimeNullableFilter<"ShareLink"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"ShareLink"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ShareLink"> | Date | string
@@ -468,7 +468,7 @@ export type ShareLinkOrderByWithAggregationInput = {
   receivedFiles?: Prisma.SortOrder
   receivedBytes?: Prisma.SortOrder
   lastReceivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  expiresAt?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   revokedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -503,7 +503,7 @@ export type ShareLinkScalarWhereWithAggregatesInput = {
   receivedFiles?: Prisma.IntWithAggregatesFilter<"ShareLink"> | number
   receivedBytes?: Prisma.BigIntWithAggregatesFilter<"ShareLink"> | bigint | number
   lastReceivedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ShareLink"> | Date | string | null
-  expiresAt?: Prisma.DateTimeWithAggregatesFilter<"ShareLink"> | Date | string
+  expiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ShareLink"> | Date | string | null
   revokedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ShareLink"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ShareLink"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"ShareLink"> | Date | string
@@ -527,7 +527,7 @@ export type ShareLinkCreateInput = {
   receivedFiles?: number
   receivedBytes?: bigint | number
   lastReceivedAt?: Date | string | null
-  expiresAt: Date | string
+  expiresAt?: Date | string | null
   revokedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -558,7 +558,7 @@ export type ShareLinkUncheckedCreateInput = {
   receivedFiles?: number
   receivedBytes?: bigint | number
   lastReceivedAt?: Date | string | null
-  expiresAt: Date | string
+  expiresAt?: Date | string | null
   revokedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -583,7 +583,7 @@ export type ShareLinkUpdateInput = {
   receivedFiles?: Prisma.IntFieldUpdateOperationsInput | number
   receivedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   lastReceivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -614,7 +614,7 @@ export type ShareLinkUncheckedUpdateInput = {
   receivedFiles?: Prisma.IntFieldUpdateOperationsInput | number
   receivedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   lastReceivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -642,7 +642,7 @@ export type ShareLinkCreateManyInput = {
   receivedFiles?: number
   receivedBytes?: bigint | number
   lastReceivedAt?: Date | string | null
-  expiresAt: Date | string
+  expiresAt?: Date | string | null
   revokedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -666,7 +666,7 @@ export type ShareLinkUpdateManyMutationInput = {
   receivedFiles?: Prisma.IntFieldUpdateOperationsInput | number
   receivedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   lastReceivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -693,7 +693,7 @@ export type ShareLinkUncheckedUpdateManyInput = {
   receivedFiles?: Prisma.IntFieldUpdateOperationsInput | number
   receivedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   lastReceivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -959,7 +959,7 @@ export type ShareLinkCreateWithoutCreatedByInput = {
   receivedFiles?: number
   receivedBytes?: bigint | number
   lastReceivedAt?: Date | string | null
-  expiresAt: Date | string
+  expiresAt?: Date | string | null
   revokedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -988,7 +988,7 @@ export type ShareLinkUncheckedCreateWithoutCreatedByInput = {
   receivedFiles?: number
   receivedBytes?: bigint | number
   lastReceivedAt?: Date | string | null
-  expiresAt: Date | string
+  expiresAt?: Date | string | null
   revokedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1045,7 +1045,7 @@ export type ShareLinkScalarWhereInput = {
   receivedFiles?: Prisma.IntFilter<"ShareLink"> | number
   receivedBytes?: Prisma.BigIntFilter<"ShareLink"> | bigint | number
   lastReceivedAt?: Prisma.DateTimeNullableFilter<"ShareLink"> | Date | string | null
-  expiresAt?: Prisma.DateTimeFilter<"ShareLink"> | Date | string
+  expiresAt?: Prisma.DateTimeNullableFilter<"ShareLink"> | Date | string | null
   revokedAt?: Prisma.DateTimeNullableFilter<"ShareLink"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"ShareLink"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ShareLink"> | Date | string
@@ -1069,7 +1069,7 @@ export type ShareLinkCreateWithoutFolderInput = {
   receivedFiles?: number
   receivedBytes?: bigint | number
   lastReceivedAt?: Date | string | null
-  expiresAt: Date | string
+  expiresAt?: Date | string | null
   revokedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1098,7 +1098,7 @@ export type ShareLinkUncheckedCreateWithoutFolderInput = {
   receivedFiles?: number
   receivedBytes?: bigint | number
   lastReceivedAt?: Date | string | null
-  expiresAt: Date | string
+  expiresAt?: Date | string | null
   revokedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1139,7 +1139,7 @@ export type ShareLinkUpdateWithoutFolderInput = {
   receivedFiles?: Prisma.IntFieldUpdateOperationsInput | number
   receivedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   lastReceivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1168,7 +1168,7 @@ export type ShareLinkUncheckedUpdateWithoutFolderInput = {
   receivedFiles?: Prisma.IntFieldUpdateOperationsInput | number
   receivedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   lastReceivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1193,7 +1193,7 @@ export type ShareLinkCreateWithoutFileInput = {
   receivedFiles?: number
   receivedBytes?: bigint | number
   lastReceivedAt?: Date | string | null
-  expiresAt: Date | string
+  expiresAt?: Date | string | null
   revokedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1222,7 +1222,7 @@ export type ShareLinkUncheckedCreateWithoutFileInput = {
   receivedFiles?: number
   receivedBytes?: bigint | number
   lastReceivedAt?: Date | string | null
-  expiresAt: Date | string
+  expiresAt?: Date | string | null
   revokedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1263,7 +1263,7 @@ export type ShareLinkUpdateWithoutFileInput = {
   receivedFiles?: Prisma.IntFieldUpdateOperationsInput | number
   receivedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   lastReceivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1292,7 +1292,7 @@ export type ShareLinkUncheckedUpdateWithoutFileInput = {
   receivedFiles?: Prisma.IntFieldUpdateOperationsInput | number
   receivedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   lastReceivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1317,7 +1317,7 @@ export type ShareLinkCreateWithoutUploadSessionsInput = {
   receivedFiles?: number
   receivedBytes?: bigint | number
   lastReceivedAt?: Date | string | null
-  expiresAt: Date | string
+  expiresAt?: Date | string | null
   revokedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1347,7 +1347,7 @@ export type ShareLinkUncheckedCreateWithoutUploadSessionsInput = {
   receivedFiles?: number
   receivedBytes?: bigint | number
   lastReceivedAt?: Date | string | null
-  expiresAt: Date | string
+  expiresAt?: Date | string | null
   revokedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1387,7 +1387,7 @@ export type ShareLinkUpdateWithoutUploadSessionsInput = {
   receivedFiles?: Prisma.IntFieldUpdateOperationsInput | number
   receivedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   lastReceivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1417,7 +1417,7 @@ export type ShareLinkUncheckedUpdateWithoutUploadSessionsInput = {
   receivedFiles?: Prisma.IntFieldUpdateOperationsInput | number
   receivedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   lastReceivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1443,7 +1443,7 @@ export type ShareLinkCreateManyCreatedByInput = {
   receivedFiles?: number
   receivedBytes?: bigint | number
   lastReceivedAt?: Date | string | null
-  expiresAt: Date | string
+  expiresAt?: Date | string | null
   revokedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1467,7 +1467,7 @@ export type ShareLinkUpdateWithoutCreatedByInput = {
   receivedFiles?: Prisma.IntFieldUpdateOperationsInput | number
   receivedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   lastReceivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1496,7 +1496,7 @@ export type ShareLinkUncheckedUpdateWithoutCreatedByInput = {
   receivedFiles?: Prisma.IntFieldUpdateOperationsInput | number
   receivedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   lastReceivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1523,7 +1523,7 @@ export type ShareLinkUncheckedUpdateManyWithoutCreatedByInput = {
   receivedFiles?: Prisma.IntFieldUpdateOperationsInput | number
   receivedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   lastReceivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1742,7 +1742,7 @@ export type $ShareLinkPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     receivedFiles: number
     receivedBytes: bigint
     lastReceivedAt: Date | null
-    expiresAt: Date
+    expiresAt: Date | null
     revokedAt: Date | null
     createdAt: Date
     updatedAt: Date

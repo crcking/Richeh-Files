@@ -297,7 +297,8 @@ export function adminOverview(state: State) {
       }),
       shareLinks: state.shares.filter(
         (share) =>
-          !share.revokedAt && new Date(share.expiresAt).getTime() > Date.now(),
+          !share.revokedAt &&
+          (!share.expiresAt || new Date(share.expiresAt).getTime() > Date.now()),
       ).length,
       users: {
         total: state.users.length,

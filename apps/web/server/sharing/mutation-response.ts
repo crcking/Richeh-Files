@@ -19,7 +19,7 @@ export type ManagedShareView = {
   receivedFiles: number;
   receivedBytes: number;
   lastReceivedAt: string | null;
-  expiresAt: string;
+  expiresAt: string | null;
   revokedAt: string | null;
   status: ManagedShareStatus;
 };
@@ -29,7 +29,8 @@ const getManagedShareStatus = (
   now: Date,
 ): ManagedShareStatus => {
   if (share.revokedAt) return "revoked";
-  if (share.expiresAt.getTime() <= now.getTime()) return "expired";
+  if (share.expiresAt && share.expiresAt.getTime() <= now.getTime())
+    return "expired";
   return "active";
 };
 
@@ -54,7 +55,7 @@ export const toManagedShareView = (
   receivedFiles: share.receivedFiles,
   receivedBytes: Number(share.receivedBytes),
   lastReceivedAt: share.lastReceivedAt?.toISOString() ?? null,
-  expiresAt: share.expiresAt.toISOString(),
+  expiresAt: share.expiresAt?.toISOString() ?? null,
   revokedAt: share.revokedAt?.toISOString() ?? null,
   status: getManagedShareStatus(share, now),
 });

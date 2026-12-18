@@ -79,6 +79,7 @@ const folderOf = (share: ShareLinkSummary) => {
 };
 
 const soon = (share: ShareLinkSummary, now: Date) =>
+  share.expiresAt !== null &&
   new Date(share.expiresAt).getTime() - now.getTime() < WEEK_MS;
 
 /** "Turned off 11 Oct", "Expired 2 Oct". */
@@ -86,7 +87,7 @@ const stoppedLabel = (share: ShareLinkSummary, timeZone: string) => {
   if (share.status === "revoked" && share.revokedAt) {
     return `Turned off ${formatDayMonth(share.revokedAt, timeZone)}`;
   }
-  if (share.status === "expired") {
+  if (share.status === "expired" && share.expiresAt) {
     return `Expired ${formatDayMonth(share.expiresAt, timeZone)}`;
   }
   return "Unavailable";
@@ -96,7 +97,9 @@ const stoppedLabel = (share: ShareLinkSummary, timeZone: string) => {
 const linkNote = (share: ShareLinkSummary, now: Date, timeZone: string) =>
   share.status === "active"
     ? [
-        `Expires in ${formatTimeUntil(share.expiresAt, now)}`,
+        share.expiresAt
+          ? `Expires in ${formatTimeUntil(share.expiresAt, now)}`
+          : "Never expires",
         share.access === "upload" ? "upload only" : null,
         share.hasPassword ? "password" : null,
         share.downloadDisabled ? "view only" : null,
@@ -216,7 +219,7 @@ const linkColumns = (
     render: ({ data }) =>
       data.status === "active" ? (
         <span className={cn(soon(data, now) && "text-warning-foreground")}>
-          {formatTimeUntil(data.expiresAt, now)}
+          {data.expiresAt ? formatTimeUntil(data.expiresAt, now) : "Never"}
         </span>
       ) : (
         stoppedLabel(data, timeZone)

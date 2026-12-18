@@ -32,7 +32,7 @@ const ShareSchema = z
     receivedFiles: z.number().int(),
     receivedBytes: z.number().int(),
     lastReceivedAt: z.string().nullable(),
-    expiresAt: z.string(),
+    expiresAt: z.string().nullable(),
     revokedAt: z.string().nullable(),
     status: z.enum(["active", "expired", "revoked"]),
   })
@@ -55,6 +55,7 @@ const UploadSettings = z.object({
 const ShareResult = json(z.object({ share: ShareSchema }), "The link.");
 const ShareParams = z.object({ shareId: z.string() });
 const Password = z.string().trim().min(4).max(256);
+const NullableDate = z.union([z.null(), z.coerce.date()]);
 
 const createShare = createRoute({
   method: "post",
@@ -72,7 +73,7 @@ const createShare = createRoute({
           targetType: z.enum(["file", "folder"]),
           fileId: z.string().trim().min(1).optional(),
           folderId: z.string().trim().min(1).optional(),
-          expiresAt: z.coerce.date().optional(),
+          expiresAt: NullableDate.optional(),
           downloadDisabled: z.boolean().default(false),
           directMode: z.enum(["page", "direct", "direct_download"]).default("page"),
           brandName: z.string().trim().max(80).nullable().optional(),
@@ -104,7 +105,7 @@ const updateShare = createRoute({
     params: ShareParams,
     body: jsonBody(
       UploadSettings.extend({
-        expiresAt: z.coerce.date(),
+        expiresAt: NullableDate,
         downloadDisabled: z.boolean().default(false),
         directMode: z.enum(["page", "direct", "direct_download"]).optional(),
         brandName: z.string().trim().max(80).nullable().optional(),

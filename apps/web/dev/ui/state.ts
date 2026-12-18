@@ -664,7 +664,7 @@ export type Share = {
   targetType: "file" | "folder";
   password: string | null;
   downloadDisabled: boolean;
-  expiresAt: string;
+  expiresAt: string | null;
   revokedAt: string | null;
   createdAt: string;
   updatedAt: string;
