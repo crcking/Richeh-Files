@@ -1,0 +1,8 @@
+ALTER TABLE "SystemSettings"
+  ADD COLUMN IF NOT EXISTS "shareBrandName" TEXT,
+  ADD COLUMN IF NOT EXISTS "shareLogoBytes" BYTEA,
+  ADD COLUMN IF NOT EXISTS "shareLogoMime" TEXT,
+  ADD COLUMN IF NOT EXISTS "shareLogoUpdatedAt" TIMESTAMP(3);
+
+ALTER TABLE "ShareLink"
+  ADD COLUMN IF NOT EXISTS "brandName" TEXT;

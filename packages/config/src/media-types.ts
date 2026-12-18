@@ -1,0 +1,243 @@
+export type ViewerKind = "image" | "video" | "audio" | "pdf" | "text" | "model";
+
+export const VIEWER_MIME_PREFIXES: Array<[prefix: string, kind: ViewerKind]> = [
+  ["image/", "image"],
+  ["video/", "video"],
+  ["audio/", "audio"],
+  ["application/pdf", "pdf"],
+  ["text/", "text"],
+];
+
+const HEIC_EXTENSION_MIME_TYPES = new Map([
+  ["heic", "image/heic"],
+  ["heif", "image/heif"],
+]);
+export const HEIC_NAME_PATTERN = `[.](${[...HEIC_EXTENSION_MIME_TYPES.keys()].join("|")})$`;
+const heicNamePattern = new RegExp(HEIC_NAME_PATTERN, "i");
+const heicMimeTypes = new Set([
+  ...HEIC_EXTENSION_MIME_TYPES.values(),
+  "image/heic-sequence",
+  "image/heif-sequence",
+]);
+
+const TIFF_EXTENSIONS = ["tif", "tiff"];
+export const TIFF_NAME_PATTERN = `[.](${TIFF_EXTENSIONS.join("|")})$`;
+const tiffNamePattern = new RegExp(TIFF_NAME_PATTERN, "i");
+
+/** Camera RAW files. Browsers cannot draw them, so they show a JPEG preview. */
+const RAW_EXTENSIONS = [
+  "3fr",
+  "arw",
+  "cr2",
+  "cr3",
+  "crw",
+  "dcr",
+  "dng",
+  "erf",
+  "fff",
+  "iiq",
+  "k25",
+  "kdc",
+  "mef",
+  "mos",
+  "mrw",
+  "nef",
+  "nrw",
+  "orf",
+  "ori",
+  "pef",
+  "raf",
+  "raw",
+  "rw2",
+  "rwl",
+  "sr2",
+  "srf",
+  "srw",
+  "x3f",
+];
+export const RAW_NAME_PATTERN = `[.](${RAW_EXTENSIONS.join("|")})$`;
+const rawNamePattern = new RegExp(RAW_NAME_PATTERN, "i");
+
+/** Pictures every browser draws itself. */
+const BROWSER_IMAGE_TYPES = new Set([
+  "image/avif",
+  "image/bmp",
+  "image/gif",
+  "image/jpeg",
+  "image/png",
+  "image/svg+xml",
+  "image/webp",
+]);
+
+export const normalizeMimeType = (mimeType: string) =>
+  mimeType.split(";")[0]?.trim().toLowerCase() ?? "";
+
+const hasViewerMimeType = (mime: string) =>
+  VIEWER_MIME_PREFIXES.some(([prefix]) => mime.startsWith(prefix));
+
+const isHeicFile = (mime: string, name: string) =>
+  heicMimeTypes.has(mime) ||
+  (!hasViewerMimeType(mime) && heicNamePattern.test(name));
+
+const isTiffFile = (mime: string, name: string) =>
+  mime === "image/tiff" ||
+  (!hasViewerMimeType(mime) && tiffNamePattern.test(name));
+
+// Systems name RAW types differently (image/x-nikon-nef, image/tiff for DNG),
+// so any non-browser image type with a RAW name counts.
+const isRawFile = (mime: string, name: string) =>
+  rawNamePattern.test(name) &&
+  (!hasViewerMimeType(mime) ||
+    (mime.startsWith("image/") && !BROWSER_IMAGE_TYPES.has(mime)));
+
+export type PhotoPreviewSource = "raw" | "heic" | "tiff";
+
+/**
+ * Photos the browser cannot draw. The worker saves a JPEG of each, which the
+ * viewer shows; downloads stay the original. A declared browser type wins
+ * over the name, so a JPEG named .heic is never decoded as one.
+ */
+export const photoPreviewSource = (file: {
+  mimeType: string;
+  name: string;
+}): PhotoPreviewSource | null => {
+  const mime = normalizeMimeType(file.mimeType);
+  if (isRawFile(mime, file.name)) return "raw";
+  if (isHeicFile(mime, file.name)) return "heic";
+  if (isTiffFile(mime, file.name)) return "tiff";
+  return null;
+};
+
+export const needsPhotoPreview = (file: { mimeType: string; name: string }) =>
+  photoPreviewSource(file) !== null;
+
+/**
+ * Types the viewer can show, for uploads that name none, like the desktop app.
+ * Active content (HTML, SVG, scripts) stays out, so a guess never makes a file
+ * render differently than its uploader asked.
+ */
+const EXTENSION_MIME_TYPES = new Map([
+  ...HEIC_EXTENSION_MIME_TYPES,
+  ["avif", "image/avif"],
+  ["bmp", "image/bmp"],
+  ["gif", "image/gif"],
+  ["jpeg", "image/jpeg"],
+  ["jpg", "image/jpeg"],
+  ["png", "image/png"],
+  ["tif", "image/tiff"],
+  ["tiff", "image/tiff"],
+  ["webp", "image/webp"],
+  ["avi", "video/x-msvideo"],
+  ["flv", "video/x-flv"],
+  ["m2ts", "video/mp2t"],
+  ["m4v", "video/mp4"],
+  ["mkv", "video/x-matroska"],
+  ["mov", "video/quicktime"],
+  ["mp4", "video/mp4"],
+  ["mpeg", "video/mpeg"],
+  ["mpg", "video/mpeg"],
+  ["ogv", "video/ogg"],
+  ["webm", "video/webm"],
+  ["wmv", "video/x-ms-wmv"],
+  ["3gp", "video/3gpp"],
+  ["aac", "audio/aac"],
+  ["flac", "audio/flac"],
+  ["m4a", "audio/mp4"],
+  ["mp3", "audio/mpeg"],
+  ["oga", "audio/ogg"],
+  ["ogg", "audio/ogg"],
+  ["opus", "audio/ogg"],
+  ["wav", "audio/wav"],
+  ["pdf", "application/pdf"],
+  ["stl", "model/stl"],
+  ["3mf", "model/3mf"],
+  ["obj", "model/obj"],
+  ["glb", "model/gltf-binary"],
+  ["csv", "text/csv"],
+  ["gcode", "text/x-gcode"],
+  ["log", "text/plain"],
+  ["md", "text/markdown"],
+  ["txt", "text/plain"],
+]);
+
+export const resolveUploadMimeType = (mimeType: string, fileName: string) => {
+  const normalized = normalizeMimeType(mimeType);
+  if (normalized && normalized !== "application/octet-stream") return mimeType;
+  const dot = fileName.lastIndexOf(".");
+  const extension = dot < 0 ? "" : fileName.slice(dot + 1).toLowerCase();
+  return (
+    EXTENSION_MIME_TYPES.get(extension) ??
+    (normalized ? mimeType : "application/octet-stream")
+  );
+};
+
+// Strings, so the list queries in SQL match files the same way.
+export const MODEL_NAME_PATTERN = "[.](stl|3mf|obj|glb)$";
+export const GCODE_NAME_PATTERN = "[.]gcode$";
+export const VIDEO_NAME_PATTERN =
+  "[.](mp4|m4v|mov|mkv|avi|webm|ogv|wmv|flv|m2ts|mpg|mpeg|3gp)$";
+const VIDEO_PREVIEW_NAME_PATTERN =
+  "[.](mkv|avi|webm|ogv|wmv|flv|m2ts|vob|mpg|mpeg|3gp)$";
+const modelNamePattern = new RegExp(MODEL_NAME_PATTERN, "i");
+const gcodeNamePattern = new RegExp(GCODE_NAME_PATTERN, "i");
+const videoNamePattern = new RegExp(VIDEO_NAME_PATTERN, "i");
+const videoPreviewNamePattern = new RegExp(VIDEO_PREVIEW_NAME_PATTERN, "i");
+
+const VIDEO_PREVIEW_MIME_TYPES = new Set([
+  "video/x-matroska",
+  "video/matroska",
+  "video/x-msvideo",
+  "video/webm",
+  "video/ogg",
+  "video/x-ms-wmv",
+  "video/x-flv",
+  "video/mp2t",
+]);
+
+/** Videos that browsers / iOS / Apple TV cannot play natively without an MP4 copy. */
+export const needsVideoPreview = (file: { mimeType: string; name: string }) => {
+  const mime = normalizeMimeType(file.mimeType);
+  return VIDEO_PREVIEW_MIME_TYPES.has(mime) || videoPreviewNamePattern.test(file.name);
+};
+
+/** G-code opens on the picture the slicer saved in it, which is also its card picture. */
+export const isGcodeFile = (fileName: string) =>
+  gcodeNamePattern.test(fileName);
+
+export const resolveViewerKind = (
+  mimeType: string,
+  fileName?: string,
+): ViewerKind | null => {
+  // Browsers name 3D files in many ways (Windows calls STL a certificate), so
+  // the name decides. The viewer parses the bytes itself and never hands them
+  // to the browser to render.
+  if (fileName && modelNamePattern.test(fileName)) return "model";
+  // Older uploads stored G-code without a type.
+  if (fileName && isGcodeFile(fileName)) return "text";
+  const normalized = normalizeMimeType(mimeType);
+
+  for (const [prefix, kind] of VIEWER_MIME_PREFIXES) {
+    if (normalized === prefix || normalized.startsWith(prefix)) {
+      return kind;
+    }
+  }
+
+  if (fileName && videoNamePattern.test(fileName)) return "video";
+
+  if (fileName && photoPreviewSource({ mimeType: normalized, name: fileName }))
+    return "image";
+
+  return null;
+};
+
+/**
+ * Files that get a small thumbnail: photos (RAW, HEIC and TIFF too) and video frames.
+ * SVG is left out because it can carry scripts and FFmpeg cannot draw it.
+ */
+export const canHaveThumbnail = (mimeType: string, fileName?: string) => {
+  const kind = resolveViewerKind(mimeType, fileName);
+  return (
+    (kind === "image" || kind === "video") &&
+    !normalizeMimeType(mimeType).startsWith("image/svg")
+  );
+};

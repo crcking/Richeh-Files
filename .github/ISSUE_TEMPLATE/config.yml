@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Guides
+    url: https://staaash.org/docs/
+    about: Installation, updating, backups, remote access, and answers to common questions.
+  - name: Questions, ideas, and feedback
+    url: https://github.com/itsmeares/staaash/discussions
+    about: Ask for help, discuss ideas, and share feedback in GitHub Discussions.
+  - name: Contribution guide
+    url: https://github.com/itsmeares/staaash/blob/main/.github/CONTRIBUTING.md
+    about: Review the contribution expectations, local setup, and PR checklist before opening work.

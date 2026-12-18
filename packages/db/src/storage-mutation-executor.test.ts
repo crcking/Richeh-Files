@@ -1,0 +1,96 @@
+import { createHash } from "node:crypto";
+import os from "node:os";
+import path from "node:path";
+import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const original = await importOriginal<typeof import("node:fs/promises")>();
+  return {
+    ...original,
+    open: async (...args: Parameters<typeof original.open>) => {
+      const handle = await original.open(...args);
+      if (args[1] !== "r" && args[1] !== "r+") return handle;
+      return {
+        close: () => handle.close(),
+        sync: async () => undefined,
+      };
+    },
+  };
+});
+
+import {
+  assertStorageFilesystemSupported,
+  calculateCapturedTreeManifestDigest,
+  StorageFilesystemUnsupportedError,
+} from "./storage-mutation-executor";
+
+describe("storage tree manifests", () => {
+  it("does not confuse record separators inside logical paths", () => {
+    const checksum = createHash("sha256").update("x").digest("hex");
+
+    const digest = calculateCapturedTreeManifestDigest([
+      {
+        kind: "directory",
+        relativeKey: `x\nF y 1 ${checksum}`,
+      },
+    ]);
+
+    expect(digest).toMatch(/^v2:/);
+    expect(digest).not.toBe(
+      calculateCapturedTreeManifestDigest([
+        { kind: "directory", relativeKey: "x" },
+        {
+          kind: "file",
+          relativeKey: "y",
+          sizeBytes: 1n,
+          checksum,
+        },
+      ]),
+    );
+  });
+});
+
+describe("storage filesystem capability cache", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("re-probes successful roots after the cache TTL and evicts failures", async () => {
+    const filesRoot = await mkdtemp(
+      path.join(os.tmpdir(), "staaash-storage-capability-"),
+    );
+    const capabilityRoot = path.join(filesRoot, "tmp", "capability");
+    // Windows and macOS disks ignore letter case by default.
+    const supported = {
+      ignoresCase: ["win32", "darwin"].includes(process.platform),
+      hardLinks: true,
+      // Windows itself refuses them; macOS and Linux disks keep them.
+      windowsUnsafeNames: process.platform !== "win32",
+    };
+
+    await expect(assertStorageFilesystemSupported(filesRoot)).resolves.toEqual(
+      supported,
+    );
+    await expect(readdir(capabilityRoot)).resolves.toEqual([]);
+    await rm(capabilityRoot, { recursive: true });
+    await writeFile(capabilityRoot, "not-a-directory", "utf8");
+
+    await expect(assertStorageFilesystemSupported(filesRoot)).resolves.toEqual(
+      supported,
+    );
+
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.now() + 60_001);
+    await expect(
+      assertStorageFilesystemSupported(filesRoot),
+    ).rejects.toBeInstanceOf(StorageFilesystemUnsupportedError);
+
+    await rm(capabilityRoot);
+    await expect(assertStorageFilesystemSupported(filesRoot)).resolves.toEqual(
+      supported,
+    );
+    await rm(filesRoot, { recursive: true, force: true });
+  });
+});

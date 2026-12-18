@@ -1,0 +1,195 @@
+import { z } from "zod";
+import { OCR_LANGUAGES, OCR_MODES } from "@staaash/config/ocr";
+import {
+  DEFAULT_MAINTENANCE_RUN_TIME,
+  isValidMaintenanceRunTime,
+  isValidTimeZone,
+} from "@staaash/config/time-zone";
+
+const integerSetting = (min = 1, max = 2147483647) =>
+  z
+    .string()
+    .trim()
+    .min(1, "Enter a whole number.")
+    .pipe(
+      z.coerce
+        .number<string>()
+        .int("Enter a whole number.")
+        .min(min, `Use ${min} or more.`)
+        .max(max, `Use ${max.toLocaleString("en-GB")} or less.`),
+    );
+const byteSetting = z
+  .string()
+  .trim()
+  .min(1, "Enter a byte limit.")
+  .pipe(
+    z.coerce
+      .bigint<string>()
+      .positive("Use at least 1 byte.")
+      .max(
+        9223372036854775807n,
+        "Use 9,223,372,036,854,775,807 bytes or less.",
+      ),
+  );
+const checkboxSetting = z
+  .string()
+  .optional()
+  .transform((value) => value === "on");
+
+export const ownerOnboardingSettingsSchema = z.object({
+  mediaPreviewEnabled: z.boolean(),
+  mediaPreviewGenerateOnUpload: z.boolean(),
+  mediaPreviewGenerateOnFirstView: z.boolean(),
+  mediaPreviewGenerateOnShare: z.boolean(),
+  updateCheckEnabled: z.boolean(),
+  timeZone: z
+    .string()
+    .trim()
+    .default("Asia/Beirut")
+    .refine(isValidTimeZone, "Invalid time zone."),
+});
+
+export const settingsSchema = z
+  .object({
+    sessionMaxAgeDays: integerSetting(),
+    shareMaxAgeDays: integerSetting(),
+    maxUploadBytes: byteSetting,
+    uploadTimeoutMinutes: integerSetting(),
+    uploadStagingRetentionHours: integerSetting(),
+    resumableMaxReservedBytesPerUser: byteSetting,
+    resumableMaxReservedBytesInstance: byteSetting,
+    workerHeartbeatMaxAgeSeconds: integerSetting(),
+    updateCheckEnabled: checkboxSetting,
+    // "auto" follows the running version: release candidates on a pre-release.
+    updateChannel: z
+      .enum(["auto", "stable", "rc"])
+      .default("auto")
+      .transform((value) => (value === "auto" ? null : value)),
+    updateCheckRepository: z.string().trim().default(""),
+    timeZone: z
+      .string()
+      .trim()
+      .default("Asia/Beirut")
+      .refine(isValidTimeZone, "Invalid time zone."),
+    maintenanceRunTime: z
+      .string()
+      .trim()
+      .default(DEFAULT_MAINTENANCE_RUN_TIME)
+      .refine(isValidMaintenanceRunTime, "Invalid maintenance run time."),
+    mediaThumbnailsEnabled: checkboxSetting,
+    mediaPreviewEnabled: checkboxSetting,
+    mediaPreviewGenerateOnUpload: checkboxSetting,
+    mediaPreviewGenerateOnFirstView: checkboxSetting,
+    mediaPreviewGenerateOnShare: checkboxSetting,
+    mediaPreviewThresholdBytes: byteSetting,
+    mediaPreviewRetentionDays: integerSetting(0),
+    mediaPreviewMaxHeight: integerSetting(),
+    zipArchiveRetentionDays: integerSetting(0),
+    fileVersionRetentionDays: integerSetting(1, 3650),
+    shareBrandName: z
+      .string()
+      .trim()
+      .max(80, "Use 80 characters or fewer.")
+      .default("")
+      .transform((value) => (value.length > 0 ? value : null)),
+    mediaPreviewCrf: integerSetting(0, 51),
+    // "auto" picks by the worker's CPU count.
+    ocrMode: z
+      .enum(["auto", ...OCR_MODES])
+      .default("auto")
+      .transform((value) => (value === "auto" ? null : value)),
+    ocrLanguages: z
+      .string()
+      .default("eng")
+      .transform((value) => [
+        ...new Set(value.split(",").map((code) => code.trim())),
+      ])
+      .pipe(
+        z
+          .array(z.enum(Object.keys(OCR_LANGUAGES)))
+          .min(1, "Pick at least one language."),
+      )
+      .transform((codes) => codes.sort()),
+  })
+  .superRefine((value, context) => {
+    if (value.resumableMaxReservedBytesPerUser < value.maxUploadBytes) {
+      context.addIssue({
+        code: "custom",
+        message: "Per-user staged bytes must allow one maximum-size upload.",
+        path: ["resumableMaxReservedBytesPerUser"],
+      });
+    }
+    if (
+      value.resumableMaxReservedBytesInstance <
+      value.resumableMaxReservedBytesPerUser
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: "Instance staged bytes must be at least the per-user limit.",
+        path: ["resumableMaxReservedBytesInstance"],
+      });
+    }
+  });
+
+export type SettingsField = keyof z.infer<typeof settingsSchema>;
+export type SettingsValues = Record<SettingsField, string>;
+export type SettingsActionState = {
+  fieldErrors?: Partial<Record<SettingsField, string>>;
+  success?: boolean;
+  values?: SettingsValues;
+};
+
+export function toSettingsValues(
+  settings: Record<string, unknown>,
+): SettingsValues {
+  return Object.fromEntries(
+    Object.keys(settingsSchema.shape).map((name) => {
+      const value = settings[name];
+      return [
+        name,
+        typeof value === "boolean"
+          ? value
+            ? "on"
+            : ""
+          : value === null || value === undefined
+            ? name === "updateChannel" || name === "ocrMode"
+              ? "auto"
+              : ""
+            : Array.isArray(value)
+              ? value.join(",")
+              : String(value),
+      ];
+    }),
+  ) as SettingsValues;
+}
+
+/** What Reset to defaults puts back: the column defaults in schema.prisma. */
+export const SETTINGS_DEFAULTS: SettingsValues = {
+  sessionMaxAgeDays: "30",
+  shareMaxAgeDays: "30",
+  shareBrandName: "",
+  maxUploadBytes: "10737418240",
+  uploadTimeoutMinutes: "60",
+  uploadStagingRetentionHours: "2",
+  resumableMaxReservedBytesPerUser: "21474836480",
+  resumableMaxReservedBytesInstance: "107374182400",
+  workerHeartbeatMaxAgeSeconds: "120",
+  updateCheckEnabled: "",
+  updateChannel: "auto",
+  updateCheckRepository: "itsmeares/staaash",
+  timeZone: "Asia/Beirut",
+  maintenanceRunTime: DEFAULT_MAINTENANCE_RUN_TIME,
+  mediaThumbnailsEnabled: "on",
+  mediaPreviewEnabled: "on",
+  mediaPreviewGenerateOnUpload: "",
+  mediaPreviewGenerateOnFirstView: "on",
+  mediaPreviewGenerateOnShare: "on",
+  mediaPreviewThresholdBytes: "367001600",
+  mediaPreviewRetentionDays: "14",
+  mediaPreviewMaxHeight: "1080",
+  zipArchiveRetentionDays: "7",
+  fileVersionRetentionDays: "30",
+  mediaPreviewCrf: "22",
+  ocrMode: "off",
+  ocrLanguages: "eng",
+};

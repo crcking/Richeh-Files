@@ -1,0 +1,108 @@
+{
+  "name": "@staaash/db",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./folder-tree": {
+      "types": "./dist/folder-tree.d.ts",
+      "default": "./dist/folder-tree.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    },
+    "./jobs": {
+      "types": "./dist/jobs.d.ts",
+      "default": "./dist/jobs.js"
+    },
+    "./health": {
+      "types": "./dist/health.d.ts",
+      "default": "./dist/health.js"
+    },
+    "./instance": {
+      "types": "./dist/instance.d.ts",
+      "default": "./dist/instance.js"
+    },
+    "./admin": {
+      "types": "./dist/admin.d.ts",
+      "default": "./dist/admin.js"
+    },
+    "./reconciliation": {
+      "types": "./dist/reconciliation.d.ts",
+      "default": "./dist/reconciliation.js"
+    },
+    "./file-versions": {
+      "types": "./dist/file-versions.d.ts",
+      "default": "./dist/file-versions.js"
+    },
+    "./media-derivatives": {
+      "types": "./dist/media-derivatives.d.ts",
+      "default": "./dist/media-derivatives.js"
+    },
+    "./archive-selection": {
+      "types": "./dist/archive-selection.d.ts",
+      "default": "./dist/archive-selection.js"
+    },
+    "./zip-archives": {
+      "types": "./dist/zip-archives.d.ts",
+      "default": "./dist/zip-archives.js"
+    },
+    "./account-deletion": {
+      "types": "./dist/account-deletion.d.ts",
+      "default": "./dist/account-deletion.js"
+    },
+    "./upload-sessions": {
+      "types": "./dist/upload-sessions.d.ts",
+      "default": "./dist/upload-sessions.js"
+    },
+    "./storage-changes": {
+      "types": "./dist/storage-changes.d.ts",
+      "default": "./dist/storage-changes.js"
+    },
+    "./storage-mutations": {
+      "types": "./dist/storage-mutations.d.ts",
+      "default": "./dist/storage-mutations.js"
+    },
+    "./storage-mutation-executor": {
+      "types": "./dist/storage-mutation-executor.d.ts",
+      "default": "./dist/storage-mutation-executor.js"
+    },
+    "./storage-review": {
+      "types": "./dist/storage-review.d.ts",
+      "default": "./dist/storage-review.js"
+    },
+    "./storage-transactions": {
+      "types": "./dist/storage-transactions.d.ts",
+      "default": "./dist/storage-transactions.js"
+    },
+    "./file-text": {
+      "types": "./dist/file-text.d.ts",
+      "default": "./dist/file-text.js"
+    },
+    "./notifications": {
+      "types": "./dist/notifications.d.ts",
+      "default": "./dist/notifications.js"
+    }
+  },
+  "scripts": {
+    "build": "vp pack",
+    "db:generate": "prisma generate"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "pg": "^8.23.1",
+    "@staaash/config": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "prisma": "^7.10.1",
+    "typescript": "^7.0.2",
+    "vite-plus": "catalog:"
+  }
+}

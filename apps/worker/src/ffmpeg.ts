@@ -1,0 +1,483 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+import { runProcess } from "./process.js";
+
+const execFileAsync = promisify(execFile);
+
+const FRAME_TIMEOUT_MS = 2 * 60_000;
+const PROBE_TIMEOUT_MS = 60_000;
+
+const runFfmpegProcess = async (
+  args: string[],
+  signal?: AbortSignal,
+  timeoutMs?: number,
+  input?: Uint8Array,
+) => {
+  const { code } = await runProcess(
+    "ffmpeg",
+    [
+      ...(input ? [] : ["-nostdin"]),
+      "-threads",
+      "1",
+      "-filter_threads",
+      "1",
+      ...args,
+    ],
+    { signal, timeoutMs, input },
+  );
+  if (code !== 0) throw new Error(`ffmpeg exited with code ${String(code)}.`);
+};
+
+export type FfmpegHealth = {
+  available: boolean;
+  ffmpegVersion: string | null;
+  ffprobeVersion: string | null;
+  lastProbeError: string | null;
+};
+
+let _health: FfmpegHealth | null = null;
+
+const parseVersionLine = (output: string): string | null => {
+  const match = output.match(/version\s+(\S+)/);
+  return match?.[1] ?? null;
+};
+
+export const detectFfmpeg = async (): Promise<FfmpegHealth> => {
+  const [ffmpegResult, ffprobeResult] = await Promise.allSettled([
+    execFileAsync("ffmpeg", ["-version"], {
+      timeout: 10_000,
+      killSignal: "SIGKILL",
+    }),
+    execFileAsync("ffprobe", ["-version"], {
+      timeout: 10_000,
+      killSignal: "SIGKILL",
+    }),
+  ]);
+
+  const ffmpegOk = ffmpegResult.status === "fulfilled";
+  const ffprobeOk = ffprobeResult.status === "fulfilled";
+
+  const health: FfmpegHealth = {
+    available: ffmpegOk && ffprobeOk,
+    ffmpegVersion: ffmpegOk
+      ? parseVersionLine(ffmpegResult.value.stdout)
+      : null,
+    ffprobeVersion: ffprobeOk
+      ? parseVersionLine(ffprobeResult.value.stdout)
+      : null,
+    lastProbeError: !ffmpegOk
+      ? String((ffmpegResult as PromiseRejectedResult).reason)
+      : !ffprobeOk
+        ? String((ffprobeResult as PromiseRejectedResult).reason)
+        : null,
+  };
+
+  _health = health;
+  return health;
+};
+
+export const getFfmpegHealth = (): FfmpegHealth =>
+  _health ?? {
+    available: false,
+    ffmpegVersion: null,
+    ffprobeVersion: null,
+    lastProbeError: "FFmpeg detection has not been run yet.",
+  };
+
+type FfprobeStream = {
+  codec_type: string;
+  codec_name: string;
+  pix_fmt?: string;
+  channels?: number;
+  width?: number;
+  height?: number;
+  tags?: { rotate?: string };
+  side_data_list?: { rotation?: number }[];
+};
+
+type FfprobeFormat = {
+  duration?: string;
+};
+
+export type FfprobeResult = {
+  streams: FfprobeStream[];
+  format: FfprobeFormat;
+  stream_groups?: { index: number; type: string }[];
+};
+
+/**
+ * The index of a HEIC or AVIF photo's tile grid. FFmpeg joins the tiles in a
+ * filter of its own, so a filter on that photo must start from the grid.
+ */
+export const findTileGrid = (probe: FfprobeResult | null) =>
+  probe?.stream_groups?.find((group) => group.type === "Tile Grid")?.index ??
+  null;
+
+export const runFfprobe = async (
+  inputPath: string,
+  signal?: AbortSignal,
+): Promise<FfprobeResult> => {
+  signal?.throwIfAborted();
+  const { stdout } = await execFileAsync(
+    "ffprobe",
+    [
+      "-v",
+      "quiet",
+      "-threads",
+      "1",
+      "-print_format",
+      "json",
+      "-show_streams",
+      "-show_format",
+      "-show_stream_groups",
+      inputPath,
+    ],
+    { signal, timeout: PROBE_TIMEOUT_MS, killSignal: "SIGKILL" },
+  );
+  return JSON.parse(stdout) as FfprobeResult;
+};
+
+const getDisplayedHeight = (video: FfprobeStream) => {
+  const rotation =
+    video.side_data_list?.find((data) => data.rotation !== undefined)
+      ?.rotation ?? Number(video.tags?.rotate ?? 0);
+  return Math.abs(rotation) % 180 === 90 ? video.width : video.height;
+};
+
+const hasAppleCompatibleH264Video = (
+  probe: FfprobeResult,
+  maxHeight: number,
+) => {
+  const video = probe.streams.find((s) => s.codec_type === "video");
+  if (!video || video.codec_name !== "h264") return false;
+  if (
+    video.pix_fmt &&
+    video.pix_fmt !== "yuv420p" &&
+    video.pix_fmt !== "yuvj420p"
+  ) {
+    return false;
+  }
+  // Copying preserves rotation, so compare the displayed height with the cap.
+  const height = getDisplayedHeight(video);
+  return height !== undefined && height <= maxHeight;
+};
+
+export const isStreamCopyCompatible = (
+  probe: FfprobeResult,
+  maxHeight: number,
+): boolean => {
+  if (!hasAppleCompatibleH264Video(probe, maxHeight)) return false;
+  const audio = probe.streams.find((s) => s.codec_type === "audio");
+  if (!audio) return true;
+  if (audio.codec_name !== "aac") return false;
+  return audio.channels === undefined || audio.channels <= 2;
+};
+
+export const isVideoCopyAudioTranscodeCompatible = (
+  probe: FfprobeResult,
+  maxHeight: number,
+): boolean => {
+  if (!hasAppleCompatibleH264Video(probe, maxHeight)) return false;
+  const audio = probe.streams.find((s) => s.codec_type === "audio");
+  return (
+    audio !== undefined &&
+    (audio.codec_name !== "aac" ||
+      (audio.channels !== undefined && audio.channels > 2))
+  );
+};
+
+export const runFfmpegStreamCopy = (
+  inputPath: string,
+  outputPath: string,
+  signal?: AbortSignal,
+): Promise<void> =>
+  runFfmpegProcess(
+    [
+      "-y",
+      "-i",
+      inputPath,
+      "-map",
+      "0:v:0",
+      "-map",
+      "0:a:0?",
+      "-c",
+      "copy",
+      "-movflags",
+      "+faststart",
+      "-f",
+      "mp4",
+      outputPath,
+    ],
+    signal,
+  );
+
+export const runFfmpegStreamCopyWithSilentAudio = (
+  inputPath: string,
+  outputPath: string,
+  signal?: AbortSignal,
+): Promise<void> =>
+  runFfmpegProcess(
+    [
+      "-y",
+      "-i",
+      inputPath,
+      "-f",
+      "lavfi",
+      "-i",
+      "anullsrc=channel_layout=stereo:sample_rate=48000",
+      "-map",
+      "0:v:0",
+      "-map",
+      "1:a:0",
+      "-c:v",
+      "copy",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "32k",
+      "-shortest",
+      "-movflags",
+      "+faststart",
+      "-f",
+      "mp4",
+      outputPath,
+    ],
+    signal,
+  );
+
+export const runFfmpegVideoCopyAudioTranscode = (
+  inputPath: string,
+  outputPath: string,
+  signal?: AbortSignal,
+): Promise<void> =>
+  runFfmpegProcess(
+    [
+      "-y",
+      "-i",
+      inputPath,
+      "-map",
+      "0:v:0",
+      "-map",
+      "0:a:0?",
+      "-c:v",
+      "copy",
+      "-c:a",
+      "aac",
+      "-ac",
+      "2",
+      "-b:a",
+      "192k",
+      "-movflags",
+      "+faststart",
+      "-f",
+      "mp4",
+      outputPath,
+    ],
+    signal,
+  );
+
+export const runFfmpegTranscode = (
+  inputPath: string,
+  outputPath: string,
+  maxHeight: number,
+  crf: number,
+  signal?: AbortSignal,
+  addSilentAudio = false,
+): Promise<void> =>
+  runFfmpegProcess(
+    [
+      "-y",
+      "-i",
+      inputPath,
+      ...(addSilentAudio
+        ? ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"]
+        : []),
+      "-map",
+      "0:v:0",
+      "-map",
+      addSilentAudio ? "1:a:0" : "0:a:0?",
+      "-vf",
+      `scale=-2:min(ih\\,${maxHeight})`,
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-profile:v",
+      "high",
+      "-level:v",
+      "4.1",
+      "-threads",
+      "1",
+      "-preset",
+      "veryfast",
+      "-crf",
+      String(crf),
+      "-c:a",
+      "aac",
+      "-ac",
+      "2",
+      "-b:a",
+      addSilentAudio ? "32k" : "160k",
+      ...(addSilentAudio ? ["-shortest"] : []),
+      "-movflags",
+      "+faststart",
+      "-f",
+      "mp4",
+      outputPath,
+    ],
+    signal,
+  );
+
+const THUMBNAIL_SCALE = "scale=480:480:force_original_aspect_ratio=decrease";
+
+const runFfmpegThumbnailFrame = (
+  inputPath: string,
+  outputPath: string,
+  seekSeconds: number | null,
+  signal?: AbortSignal,
+  tileGrid: number | null = null,
+): Promise<void> =>
+  runFfmpegProcess(
+    [
+      "-y",
+      ...(seekSeconds === null ? [] : ["-ss", String(seekSeconds)]),
+      "-i",
+      inputPath,
+      "-frames:v",
+      "1",
+      "-threads",
+      "1",
+      ...(tileGrid === null
+        ? ["-vf", THUMBNAIL_SCALE]
+        : ["-filter_complex", `[0:g:${tileGrid}]${THUMBNAIL_SCALE}`]),
+      "-q:v",
+      "4",
+      "-f",
+      "image2",
+      outputPath,
+    ],
+    signal,
+    FRAME_TIMEOUT_MS,
+  );
+
+/**
+ * A full-size JPEG of a photo the browser cannot draw, for the viewer. FFmpeg
+ * turns it upright from its EXIF orientation and drops the metadata.
+ */
+export const runFfmpegPhoto = (
+  inputPath: string,
+  outputPath: string,
+  signal?: AbortSignal,
+): Promise<void> =>
+  runFfmpegProcess(
+    [
+      "-y",
+      "-i",
+      inputPath,
+      "-frames:v",
+      "1",
+      "-threads",
+      "1",
+      "-q:v",
+      "2",
+      "-f",
+      "image2",
+      outputPath,
+    ],
+    signal,
+    FRAME_TIMEOUT_MS,
+  );
+
+/**
+ * A 480px JPEG: the picture itself, a music file's album art, or a frame one
+ * second into a video.
+ */
+export const runFfmpegThumbnail = async (
+  inputPath: string,
+  outputPath: string,
+  isVideo: boolean,
+  signal?: AbortSignal,
+  tileGrid: number | null = null,
+): Promise<void> => {
+  if (!isVideo) {
+    await runFfmpegThumbnailFrame(
+      inputPath,
+      outputPath,
+      null,
+      signal,
+      tileGrid,
+    );
+    return;
+  }
+  try {
+    await runFfmpegThumbnailFrame(inputPath, outputPath, 1, signal);
+  } catch (error) {
+    if (
+      signal?.aborted ||
+      (error instanceof Error && error.name === "TimeoutError")
+    )
+      throw error;
+    // Videos shorter than a second have no frame there.
+    await runFfmpegThumbnailFrame(inputPath, outputPath, 0, signal);
+  }
+};
+
+/** Whether FFmpeg can decode `picture`, writing nothing to disk. */
+export const canDecodePicture = async (
+  picture: Uint8Array,
+  signal?: AbortSignal,
+) => {
+  const { code } = await runProcess(
+    "ffmpeg",
+    [
+      "-threads",
+      "1",
+      "-f",
+      "image2pipe",
+      "-i",
+      "pipe:0",
+      "-frames:v",
+      "1",
+      "-f",
+      "null",
+      "-",
+    ],
+    { signal, timeoutMs: FRAME_TIMEOUT_MS, input: picture },
+  );
+  // Killed from outside, it said nothing about the picture.
+  if (code === null) throw new Error("ffmpeg was stopped.");
+  return code === 0;
+};
+
+/**
+ * The card thumbnail for a 3D print file: its picture centred on a plain
+ * background, the way slicers show a print.
+ */
+export const runFfmpegCardPicture = (
+  picture: Uint8Array,
+  outputPath: string,
+  background: string,
+  signal?: AbortSignal,
+): Promise<void> =>
+  runFfmpegProcess(
+    [
+      "-y",
+      "-f",
+      "image2pipe",
+      "-i",
+      "pipe:0",
+      "-filter_complex",
+      `color=c=0x${background}:s=480x320[bg];[0:v]scale=448:300:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2`,
+      "-frames:v",
+      "1",
+      "-q:v",
+      "4",
+      "-f",
+      "image2",
+      outputPath,
+    ],
+    signal,
+    FRAME_TIMEOUT_MS,
+    picture,
+  );

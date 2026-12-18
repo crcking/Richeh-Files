@@ -1,0 +1,40 @@
+{
+  "name": "staaash",
+  "version": "2.1.0",
+  "description": "Self-hosted personal cloud drive monorepo.",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@12.26.0+sha512.5b4e5e08e703dcbc8bfe091e747d1cf70b3449d96da39137b050cb4904f3eaa4ce3cf9e45fb09a3290a64f03d8e8b370f95b90ef9a937fd00fb39f83348345a9",
+  "scripts": {
+    "web:dev": "pnpm --filter web dev",
+    "worker:dev": "pnpm --filter worker dev",
+    "desktop:dev": "pnpm --filter desktop build && pnpm --filter desktop start",
+    "web:build": "pnpm --filter web build",
+    "worker:build": "pnpm --filter worker build",
+    "web:test": "vp run --filter web test",
+    "web:e2e": "node scripts/ci/stack.mjs",
+    "worker:test": "vp run --filter worker test",
+    "db:build": "pnpm --filter @staaash/db build",
+    "db:test": "vp run --filter @staaash/db test",
+    "build": "vp run -r build",
+    "lint": "vp run build:deps && vp run --filter site sync && vp lint && vp run --filter web check:styles",
+    "test": "vp run -r test",
+    "test:postgres": "pnpm --filter web test:postgres",
+    "format": "vp fmt .",
+    "format:check": "vp fmt --check .",
+    "prepare": "vp config",
+    "db:generate": "pnpm --filter @staaash/db db:generate",
+    "db:push": "pnpm --filter @staaash/db exec prisma db push",
+    "app:clear-caches": "node scripts/clear-caches.mjs",
+    "app:reset-local-data": "node scripts/reset-local-data.mjs",
+    "quality:fallow": "fallow audit --base origin/main --gate new-only --production-dead-code --production-health --production-dupes --no-css --max-crap 60",
+    "build:deps": "vp run --filter \"./packages/*\" build",
+    "web:ui": "pnpm --filter web ui"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "5.1.2",
+    "fallow": "3.53.0",
+    "typescript": "^7.0.2",
+    "vite-plus": "catalog:"
+  }
+}

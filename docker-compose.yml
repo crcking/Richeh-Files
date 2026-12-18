@@ -1,0 +1,151 @@
+name: richeh-files
+
+x-database-url: &database-url postgresql://${DB_USERNAME:-postgres}:${DB_PASSWORD:?Set DB_PASSWORD in .env}@db:5432/${DB_DATABASE_NAME:-richeh_files}
+
+# Docker keeps container logs forever unless they are capped.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  richeh-files:
+    container_name: richeh_files_server
+    image: ghcr.io/crcking/richeh-files:${RICHEH_FILES_VERSION:-latest}
+    labels:
+      icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/filebrowser.png
+    # Root unless STAAASH_USER is set in .env. Guide: https://staaash.org/docs/configuration/#run-as-your-own-user
+    user: "${STAAASH_USER:-root}"
+
+    # The image's own command runs the database migrations, then the server.
+    # The worker waits for them itself, so no one-time job has to stay
+    # stopped, whatever restart policy a tool like CasaOS writes.
+
+    environment:
+      NODE_ENV: production
+      PORT: "2113"
+      DATABASE_URL: *database-url
+      UPLOAD_LOCATION: /data/files
+      SECURE_COOKIES: "${SECURE_COOKIES:-}"
+      STAAASH_PUBLIC_URL: "${STAAASH_PUBLIC_URL:-}"
+      UPLOAD_STAGING_RETENTION_HOURS: "${UPLOAD_STAGING_RETENTION_HOURS:-}"
+      OIDC_ISSUER_URL: "${OIDC_ISSUER_URL:-}"
+      OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-}"
+      OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
+      OIDC_PROVIDER_NAME: "${OIDC_PROVIDER_NAME:-}"
+      OIDC_AUTO_REGISTER: "${OIDC_AUTO_REGISTER:-}"
+      OIDC_DEFAULT_STORAGE_LIMIT_GB: "${OIDC_DEFAULT_STORAGE_LIMIT_GB:-}"
+      OIDC_ADMIN_GROUP: "${OIDC_ADMIN_GROUP:-}"
+      OIDC_PASSWORD_LOGIN: "${OIDC_PASSWORD_LOGIN:-}"
+
+    volumes:
+      - ${UPLOAD_LOCATION:-./library}:/data/files
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    ports:
+      - "${STAAASH_PORT:-2113}:2113"
+
+    # Live, not ready: a proxy that hides unhealthy containers would otherwise
+    # hide the storage check page Staaash shows during recovery.
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "--spider",
+          "http://127.0.0.1:2113/api/health/live",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+    restart: always
+    cpus: 1.5
+    mem_limit: 1536m
+    logging: *logging
+
+  worker:
+    container_name: richeh_files_worker
+    image: ghcr.io/crcking/richeh-files:${RICHEH_FILES_VERSION:-latest}
+    user: "${STAAASH_USER:-root}"
+
+    command: node /worker/dist/index.js
+
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: *database-url
+      UPLOAD_LOCATION: /data/files
+      UPLOAD_STAGING_RETENTION_HOURS: "${UPLOAD_STAGING_RETENTION_HOURS:-}"
+
+    volumes:
+      # Do not edit the next line. To change where files are stored, edit UPLOAD_LOCATION in the .env file
+      - ${UPLOAD_LOCATION:-./library}:/data/files
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    restart: always
+    cpus: 0.75
+    mem_limit: 1024m
+    logging: *logging
+
+  db:
+    container_name: richeh_files_postgres
+    image: postgres:18-alpine
+
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      POSTGRES_DB: ${DB_DATABASE_NAME:-richeh_files}
+
+    volumes:
+      # Do not edit the next line. To change where files are stored, edit DB_DATA_LOCATION in the .env file
+      - ${DB_DATA_LOCATION:-./postgres}:/var/lib/postgresql
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_DATABASE_NAME:-richeh_files}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+    restart: always
+    cpus: 1.5
+    mem_limit: 1536m
+    logging: *logging
+
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  hostname: ""
+  icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/filebrowser.png
+  index: /
+  is_uncontrolled: false
+  main: richeh-files
+  port_map: "2113"
+  scheme: http
+  title:
+    custom: Richeh Files
+    en_us: Richeh Files
+
+  tagline:
+    en_US: Your private cloud drive
+
+  description:
+    en_US: Richeh Files is a self-hosted personal cloud drive with password-locked folders, direct file sharing, and uncompressed folder sharing.
+
+  category: Productivity
+  author: Richeh
+  developer: Richeh

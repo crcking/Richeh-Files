@@ -1,0 +1,47 @@
+{
+  "name": "desktop",
+  "productName": "Richeh Files",
+  "version": "2.1.0",
+  "description": "Richeh Files desktop sync client.",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "author": "Richeh Files",
+  "homepage": "https://github.com/crcking/Richeh-Files",
+  "main": "dist/main/index.cjs",
+  "desktopName": "richeh-files.desktop",
+  "scripts": {
+    "build": "vp run --filter @staaash/config build && vp build && vp pack",
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "dependencies": {
+    "@parcel/watcher": "^2.6.0"
+  },
+  "optionalDependencies": {
+    "@parcel/watcher-darwin-arm64": "2.6.0",
+    "@parcel/watcher-darwin-x64": "2.6.0",
+    "@parcel/watcher-linux-arm64-glibc": "2.6.0",
+    "@parcel/watcher-linux-x64-glibc": "2.6.0",
+    "@parcel/watcher-win32-arm64": "2.6.0",
+    "@parcel/watcher-win32-x64": "2.6.0"
+  },
+  "devDependencies": {
+    "@staaash/config": "workspace:*",
+    "@staaash/ui": "workspace:*",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "electron-updater": "^6.8.11",
+    "hono": "^4.13.23",
+    "lucide-react": "^1.88.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite-plus": "catalog:"
+  }
+}

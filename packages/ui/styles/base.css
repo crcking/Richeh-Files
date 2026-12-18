@@ -1,0 +1,78 @@
+@import "./theme-wipe.css";
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply bg-background font-sans text-foreground;
+  }
+
+  body {
+    @apply min-h-screen bg-background text-body text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    @apply font-mono;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--ring) 62%, transparent);
+    outline-offset: 4px;
+  }
+
+  /* View transitions other than the theme wipe (list to grid) morph. */
+  :root[data-view-morph] [data-list-item] {
+    view-transition-name: match-element;
+  }
+
+  :root[data-view-morph]::view-transition-group(*) {
+    animation-duration: 0.3s;
+    animation-timing-function: var(--ease-morph);
+  }
+
+  /* Rows and cards differ in shape: show each at its own size, clipped,
+     instead of stretching one into the other. */
+  :root[data-view-morph]::view-transition-image-pair(*) {
+    overflow: clip;
+  }
+
+  :root[data-view-morph]::view-transition-old(*),
+  :root[data-view-morph]::view-transition-new(*) {
+    width: 100%;
+    height: 100%;
+    object-fit: none;
+    object-position: left top;
+  }
+}
+
+/* Unlayered, so it outranks every utility: with reduced motion, things
+   appear and move without animating. Spinners keep turning, slowly. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+
+  .animate-spin {
+    animation-duration: 1.5s;
+    animation-iteration-count: infinite;
+  }
+}

@@ -1,0 +1,69 @@
+appId: eu.richeh.files.desktop
+productName: Richeh Files
+copyright: Richeh Files
+directories:
+  output: release
+  buildResources: resources
+files:
+  - dist/**
+  - package.json
+extraResources:
+  - from: resources/tray
+    to: tray
+  - from: resources/icon.png
+    to: icon.png
+# Native watcher binaries cannot load from inside the archive.
+asarUnpack:
+  - "**/node_modules/@parcel/watcher*/**"
+artifactName: Richeh-Files-Desktop-${version}-${os}-${arch}.${ext}
+# "Open on this computer" in the web drive opens staaash://open links here.
+protocols:
+  - name: Richeh Files link
+    schemes: [staaash]
+beforePack: ./scripts/appimage.cjs
+afterPack: ./scripts/appimage.cjs
+artifactBuildCompleted: ./scripts/appimage.cjs
+mac:
+  icon: resources/mac-icon.png
+  target:
+    - target: dmg
+      arch: universal
+  category: public.app-category.productivity
+  # Both watcher binaries ship in both halves of the universal app.
+  x64ArchFiles: "**/node_modules/@parcel/watcher-darwin-*/**"
+  # Ad-hoc signed: Staaash has no paid Apple certificate.
+  identity: "-"
+  extendInfo:
+    # A menu bar app: no Dock icon.
+    LSUIElement: true
+win:
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+nsis:
+  # Pinned so a later appId change keeps upgrading existing installs in place.
+  guid: 2b25d318-9f3c-5dad-88c2-c1e20f4c59e4
+  buildUniversalInstaller: false
+  oneClick: true
+  perMachine: false
+linux:
+  target: [AppImage, deb, rpm]
+  artifactName: Staaash-Desktop-${version}-${arch}.${ext}
+  extraFiles:
+    - from: resources/org.staaash.desktop.metainfo.xml
+      to: usr/share/metainfo/org.staaash.desktop.appdata.xml
+  category: Network
+  executableName: staaash
+  syncDesktopName: true
+  maintainer: Staaash <itsmeares@users.noreply.github.com>
+  synopsis: Sync files with your Staaash drive
+# The AppImage reads the file from extraFiles. DEB and RPM need it under /usr.
+deb:
+  fpm:
+    - resources/org.staaash.desktop.metainfo.xml=/usr/share/metainfo/org.staaash.desktop.metainfo.xml
+rpm:
+  fpm:
+    - resources/org.staaash.desktop.metainfo.xml=/usr/share/metainfo/org.staaash.desktop.metainfo.xml
+toolsets:
+  # The static runtime needs no libfuse2, which new distributions dropped.
+  appimage: "1.0.3"
