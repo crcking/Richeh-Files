@@ -13,8 +13,6 @@ services:
   richeh-files:
     container_name: richeh_files_server
     image: ghcr.io/crcking/richeh-files:${RICHEH_FILES_VERSION:-latest}
-    labels:
-      icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/filebrowser.png
     # Root unless STAAASH_USER is set in .env. Guide: https://staaash.org/docs/configuration/#run-as-your-own-user
     user: "${STAAASH_USER:-root}"
 
@@ -25,6 +23,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: "2113"
+      TZ: "${TZ:-Asia/Nicosia}"
       DATABASE_URL: *database-url
       UPLOAD_LOCATION: /data/files
       SECURE_COOKIES: "${SECURE_COOKIES:-}"
@@ -40,7 +39,7 @@ services:
       OIDC_PASSWORD_LOGIN: "${OIDC_PASSWORD_LOGIN:-}"
 
     volumes:
-      - ${UPLOAD_LOCATION:-./library}:/data/files
+      - ${UPLOAD_LOCATION:-/DATA/AppData/richeh-files/library}:/data/files
 
     depends_on:
       db:
@@ -65,10 +64,12 @@ services:
       retries: 3
       start_period: 30s
 
-    restart: always
+    restart: unless-stopped
     cpus: 1.5
     mem_limit: 1536m
     logging: *logging
+    networks:
+      - richeh-files-network
 
   worker:
     container_name: richeh_files_worker
@@ -79,35 +80,39 @@ services:
 
     environment:
       NODE_ENV: production
+      TZ: "${TZ:-Asia/Nicosia}"
       DATABASE_URL: *database-url
       UPLOAD_LOCATION: /data/files
       UPLOAD_STAGING_RETENTION_HOURS: "${UPLOAD_STAGING_RETENTION_HOURS:-}"
 
     volumes:
       # Do not edit the next line. To change where files are stored, edit UPLOAD_LOCATION in the .env file
-      - ${UPLOAD_LOCATION:-./library}:/data/files
+      - ${UPLOAD_LOCATION:-/DATA/AppData/richeh-files/library}:/data/files
 
     depends_on:
       db:
         condition: service_healthy
 
-    restart: always
+    restart: unless-stopped
     cpus: 0.75
     mem_limit: 1024m
     logging: *logging
+    networks:
+      - richeh-files-network
 
   db:
     container_name: richeh_files_postgres
     image: postgres:18-alpine
 
     environment:
+      TZ: "${TZ:-Asia/Nicosia}"
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       POSTGRES_DB: ${DB_DATABASE_NAME:-richeh_files}
 
     volumes:
       # Do not edit the next line. To change where files are stored, edit DB_DATA_LOCATION in the .env file
-      - ${DB_DATA_LOCATION:-./postgres}:/var/lib/postgresql
+      - ${DB_DATA_LOCATION:-/DATA/AppData/richeh-files/postgres}:/var/lib/postgresql
 
     healthcheck:
       test:
@@ -120,17 +125,20 @@ services:
       retries: 10
       start_period: 10s
 
-    restart: always
+    restart: unless-stopped
     cpus: 1.5
     mem_limit: 1536m
     logging: *logging
+    networks:
+      - richeh-files-network
+
+networks:
+  richeh-files-network:
+    driver: bridge
 
 x-casaos:
-  architectures:
-    - amd64
-    - arm64
   hostname: ""
-  icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/filebrowser.png
+  icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/filebrowser.png
   index: /
   is_uncontrolled: false
   main: richeh-files
@@ -138,14 +146,3 @@ x-casaos:
   scheme: http
   title:
     custom: Richeh Files
-    en_us: Richeh Files
-
-  tagline:
-    en_US: Your private cloud drive
-
-  description:
-    en_US: Richeh Files is a self-hosted personal cloud drive with password-locked folders, direct file sharing, and uncompressed folder sharing.
-
-  category: Productivity
-  author: Richeh
-  developer: Richeh

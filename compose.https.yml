@@ -26,6 +26,12 @@ services:
       options:
         max-size: 10m
         max-file: "3"
+    networks:
+      - richeh-files-network
+
+networks:
+  richeh-files-network:
+    driver: bridge
 
 volumes:
   caddy_data:
